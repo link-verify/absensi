@@ -98,34 +98,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenN
 
             {/* Right Action Controls & User Profile Badge */}
             <div className="flex items-center space-x-2 sm:space-x-3">
-              {/* Mode Switcher: Admin vs Karyawan */}
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-                <button
-                  id="mode-admin-btn"
-                  onClick={() => setRole('ADMIN')}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    role === 'ADMIN'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Admin</span>
-                </button>
-                <button
-                  id="mode-karyawan-btn"
-                  onClick={() => setRole('EMPLOYEE')}
-                  className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    role === 'EMPLOYEE'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Karyawan</span>
-                </button>
-              </div>
-
               {/* Sound Toggle */}
               <button
                 id="toggle-sound-btn"
@@ -154,14 +126,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenN
               <div className="hidden md:flex items-center space-x-2 pl-2 border-l border-slate-200">
                 <div className="text-right">
                   <p className="text-xs font-bold text-slate-800 leading-tight">
-                    {role === 'ADMIN' ? 'Andi Wijaya' : (currentEmployee?.name || 'Staf')}
+                    Andi Wijaya
                   </p>
                   <p className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">
-                    {role === 'ADMIN' ? 'Manager Toko' : (currentEmployee?.position || 'Karyawan')}
+                    Manager Toko
                   </p>
                 </div>
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-indigo-700 text-white font-bold text-xs flex items-center justify-center shadow-xs">
-                  {role === 'ADMIN' ? 'AW' : (currentEmployee?.name.charAt(0) || 'K')}
+                  AW
                 </div>
               </div>
             </div>
