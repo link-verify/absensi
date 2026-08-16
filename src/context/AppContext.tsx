@@ -184,6 +184,7 @@ interface AppContextType {
   // Attendance
   attendanceRecords: AttendanceRecord[];
   todayAttendance: AttendanceRecord[];
+  resetTodayAttendance: (employeeId?: string) => void;
   clockInEmployee: (
     employeeId: string, 
     scannedQrData: string, 
@@ -650,6 +651,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications([]);
   }, []);
 
+  const resetTodayAttendance = useCallback((employeeId?: string) => {
+    setAttendanceRecords((prev) => {
+      if (employeeId) {
+        return prev.filter((r) => !(r.date === todayStr && r.employeeId === employeeId));
+      }
+      return prev.filter((r) => r.date !== todayStr);
+    });
+    setUsedTokens(new Set());
+    addAppNotification(
+      'Reset Absensi',
+      employeeId ? 'Absensi karyawan hari ini telah di-reset untuk pengujian.' : 'Seluruh data absensi hari ini telah di-reset.',
+      'INFO'
+    );
+  }, [todayStr, addAppNotification]);
+
   const enablePushNotifications = useCallback(async () => {
     return await requestNotificationPermission();
   }, []);
@@ -672,6 +688,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleEmployeeStatus,
         attendanceRecords,
         todayAttendance,
+        resetTodayAttendance,
         clockInEmployee,
         clockOutEmployee,
         currentQrPayload,

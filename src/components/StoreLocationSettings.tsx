@@ -203,6 +203,31 @@ export const StoreLocationSettings: React.FC = () => {
                   Karyawan yang berada lebih dari {geofenceRadius} meter dari titik toko akan ditolak atau ditandai di luar radius.
                 </p>
               </div>
+              {/* Strict Geofence Validation Toggle */}
+              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="requireGpsCheckbox"
+                      checked={requireGps}
+                      onChange={(e) => setRequireGps(e.target.checked)}
+                      className="w-4 h-4 text-indigo-600 rounded-md focus:ring-indigo-500 border-slate-300"
+                    />
+                    <label htmlFor="requireGpsCheckbox" className="text-xs font-bold text-slate-800 cursor-pointer">
+                      Wajibkan Validasi Lokasi GPS (Ketat)
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1 pl-6">
+                    Jika dicentang, absensi akan ditolak jika karyawan berada di luar radius toko ({geofenceRadius}m). Nonaktifkan jika sedang demonstrasi / pengujian jarak jauh.
+                  </p>
+                </div>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  requireGps ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-200 text-slate-700'
+                }`}>
+                  {requireGps ? 'Ketat (Wajib GPS)' : 'Fleksibel'}
+                </span>
+              </div>
             </div>
 
             {/* Shift Times & Rolling Barcode */}

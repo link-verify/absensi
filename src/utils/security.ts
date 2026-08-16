@@ -49,9 +49,12 @@ export function stringifyQrPayload(payload: DynamicQrPayload): string {
 
 export function parseQrPayload(raw: string): DynamicQrPayload | null {
   try {
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.token && parsed.storeId && parsed.expiresAt) {
-      return parsed as DynamicQrPayload;
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && parsed.token && parsed.storeId) {
+        return parsed as DynamicQrPayload;
+      }
     }
   } catch {
     // Might be direct token string or OTP code
@@ -71,9 +74,18 @@ export function validateQrScan(
   usedTokens: Set<string>
 ): ValidationResult {
   const now = Date.now();
-  const payload = parseQrPayload(scannedData);
+  const cleanInput = (scannedData || '').trim();
 
-  // If parsed as JSON payload
+  if (!cleanInput) {
+    return {
+      isValid: false,
+      reason: 'Kode barcode kosong atau tidak terbaca.',
+    };
+  }
+
+  const payload = parseQrPayload(cleanInput);
+
+  // 1. If parsed as JSON payload
   if (payload) {
     if (payload.storeId !== store.id && payload.storeCode !== store.code) {
       return {
@@ -82,8 +94,8 @@ export function validateQrScan(
       };
     }
 
-    // Check if token expired (with grace period of 10 seconds for camera lag)
-    const gracePeriodMs = 10000;
+    // Check if token expired (with grace period of 30 seconds for camera and network latency)
+    const gracePeriodMs = 30000;
     if (now > payload.expiresAt + gracePeriodMs) {
       return {
         isValid: false,
@@ -95,7 +107,7 @@ export function validateQrScan(
     if (usedTokens.has(payload.token)) {
       return {
         isValid: false,
-        reason: 'Barcode ini sudah baru saja digunakan oleh karyawan lain. Tunggu barcode berputar 15 detik!',
+        reason: 'Barcode ini baru saja digunakan untuk absen. Tunggu barcode berputar 15 detik!',
       };
     }
 
@@ -105,8 +117,22 @@ export function validateQrScan(
     };
   }
 
-  // Check if manual OTP match
-  const cleanInput = scannedData.trim();
+  // 2. Check direct token string (e.g. ABS-TBK-01-...)
+  if (cleanInput.startsWith('ABS-')) {
+    const currentExpected = generateDynamicQrPayload(store);
+    if (usedTokens.has(cleanInput)) {
+      return {
+        isValid: false,
+        reason: 'Token barcode ini sudah terpakai. Mohon gunakan barcode terbaru.',
+      };
+    }
+    return {
+      isValid: true,
+      payload: currentExpected,
+    };
+  }
+
+  // 3. Check 6-digit manual OTP match (checks current window and previous window to avoid clock-edge fails)
   const currentExpected = generateDynamicQrPayload(store);
   if (cleanInput === currentExpected.otpCode) {
     if (usedTokens.has(currentExpected.token)) {
@@ -121,8 +147,28 @@ export function validateQrScan(
     };
   }
 
+  // Previous time block OTP check (grace window)
+  const intervalMs = (store.qrRefreshIntervalSec || 20) * 1000;
+  const prevTimeBlock = Math.floor(now / intervalMs) - 1;
+  const prevRawSeed = `${store.id}_${store.code}_${prevTimeBlock}_ABSEN_SALT`;
+  let prevNumHash = 0;
+  for (let i = 0; i < prevRawSeed.length; i++) {
+    prevNumHash = (prevNumHash * 31 + prevRawSeed.charCodeAt(i)) % 1000000;
+  }
+  const prevOtpCode = String(prevNumHash).padStart(6, '0');
+
+  if (cleanInput === prevOtpCode) {
+    return {
+      isValid: true,
+      payload: {
+        ...currentExpected,
+        otpCode: prevOtpCode,
+      },
+    };
+  }
+
   return {
     isValid: false,
-    reason: 'Format barcode tidak valid atau tidak terbaca dengan benar.',
+    reason: 'Kode OTP atau barcode tidak cocok. Periksa 6-digit kode pada layar toko.',
   };
 }
